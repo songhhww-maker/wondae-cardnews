@@ -43,11 +43,11 @@ button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
   <button class="nav next" id="next" aria-label="다음 카드">›</button>
 </div>
 <div class="bar">
-  <div class="mid"><div class="count" id="count">1 / 9</div><div class="dots" id="dots"></div></div>
+  <div class="mid"><div class="count" id="count">1 / 12</div><div class="dots" id="dots"></div></div>
 </div>
 <script>
 {
-const N=9;
+const N=12;
 const track=document.getElementById('track'),dots=document.getElementById('dots'),count=document.getElementById('count');
 const prev=document.getElementById('prev'),next=document.getElementById('next');
 track.innerHTML=Array.from({length:N},(_,i)=>{const n=String(i+1).padStart(2,'0');return `<div class="slide"><img src="img/card${n}.jpg" alt="카드뉴스 ${i+1}" ${i>1?'loading="lazy"':''} draggable="false"></div>`}).join('');
