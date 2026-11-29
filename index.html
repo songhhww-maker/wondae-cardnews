@@ -15,13 +15,18 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-.track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.stage{flex:1;position:relative;display:flex;min-height:0}
+.track{flex:1;display:flex;cursor:grab;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .track::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:16px 16px 4px}
 .slide img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:4/5;object-fit:contain;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.14);background:#f5f4ee;user-select:none;-webkit-user-drag:none}
-.bar{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px max(14px,env(safe-area-inset-bottom))}
-button{width:44px;height:44px;border-radius:50%;border:0;background:var(--btn);color:var(--ink);font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.1);display:grid;place-items:center}
-button:disabled{opacity:.3;cursor:default}
+.track.drag{cursor:grabbing;scroll-snap-type:none}
+.bar{display:flex;align-items:center;justify-content:center;padding:10px 12px max(14px,env(safe-area-inset-bottom))}
+.nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;border:0;background:color-mix(in srgb,var(--btn) 82%,transparent);color:var(--ink);font-size:26px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.18);display:grid;place-items:center;backdrop-filter:blur(4px)}
+.nav.prev{left:clamp(8px,3vw,40px)}.nav.next{right:clamp(8px,3vw,40px)}
+.nav:hover{background:var(--btn)}
+.nav:disabled{opacity:0;pointer-events:none}
+@media(max-width:600px){.nav{width:40px;height:40px;font-size:22px}}
 button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 .mid{display:flex;flex-direction:column;align-items:center;gap:6px}
 .count{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
@@ -32,11 +37,13 @@ button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 </style>
 </head>
 <body>
-<div class="track" id="track" tabindex="0" aria-label="카드뉴스"></div>
+<div class="stage">
+  <div class="track" id="track" tabindex="0" aria-label="카드뉴스"></div>
+  <button class="nav prev" id="prev" aria-label="이전 카드">‹</button>
+  <button class="nav next" id="next" aria-label="다음 카드">›</button>
+</div>
 <div class="bar">
-  <button id="prev" aria-label="이전 카드">‹</button>
   <div class="mid"><div class="count" id="count">1 / 9</div><div class="dots" id="dots"></div></div>
-  <button id="next" aria-label="다음 카드">›</button>
 </div>
 <script>
 {
@@ -53,6 +60,11 @@ track.addEventListener('scroll',()=>requestAnimationFrame(update),{passive:true}
 prev.addEventListener('click',()=>go(cur-1));
 next.addEventListener('click',()=>go(cur+1));
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();go(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}});
+let dx=null,startX=0,startL=0;
+track.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;dx=0;startX=e.clientX;startL=track.scrollLeft;track.classList.add('drag');track.setPointerCapture(e.pointerId)});
+track.addEventListener('pointermove',e=>{if(dx===null)return;dx=e.clientX-startX;track.scrollLeft=startL-dx});
+const end=()=>{if(dx===null)return;const base=Math.round(startL/track.clientWidth),t=Math.abs(dx)>track.clientWidth*.12?base-Math.sign(dx):base;dx=null;track.classList.remove('drag');go(t)};
+track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
 const ro=new ResizeObserver(()=>track.scrollTo({left:cur*track.clientWidth}));ro.observe(track);
 update();
 }
